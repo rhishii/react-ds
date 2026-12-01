@@ -1,34 +1,61 @@
-import React from 'react'
-import churuli from "../assets/Churuli.jpeg"
-import porotta from"../assets/porotta.jpg"
-import tovino from"../assets/tovino.webp"
-import kondal from "../assets/kondal.jpg"
-import love from"../assets/love.jpg"
-import mohini from"../assets/mohini.jpg"
-import'./moviecard.css'
+import "./moviecard.css";
 
-function MovieCard({Mtitle}) {
+function MovieCard({
+  movies = [],
+  Mtitle = "trending",
+  myList = [],
+  onToggleWatchlist,
+  onSelectMovie,
+  emptyMessage = "No titles match your current view.",
+}) {
   return (
-    <div>
-        <div className="movies">
-      <h1> {Mtitle}</h1>
-      <div className="list">
-        <img src={churuli} alt="" />
-        <img src={porotta} alt="" />
-        <img src={tovino} alt="" />
-        <img src={kondal} alt="" />
-        <img src={love} alt="" />
-        <img src={mohini} alt=""/>
-        <img src={churuli} alt="" />
-        {/* <img src={biju} alt="" /> */}
-        {/* <img src={pulimurugan} alt="" /> */}
-        <img src={kondal} alt="" />
-        <img src={love} alt="" />
-        <img src={mohini} alt=""/>
-      </div>
+    <div className="movies">
+      <h1>{Mtitle}</h1>
+      {movies.length === 0 ? (
+        <p className="movies-empty">{emptyMessage}</p>
+      ) : (
+        <div className="list">
+          {movies.map((item) => {
+            const itemId = item._id || item.id;
+            const isSaved = myList.some(
+              (saved) => (saved._id || saved.id) === itemId
+            );
+
+            return (
+              <div key={itemId} className="movie-card-item">
+                <img
+                  src={item.poster}
+                  alt={item.name || "Movie poster"}
+                  onClick={() => onSelectMovie && onSelectMovie(item)}
+                />
+                {onToggleWatchlist && (
+                  <button
+                    type="button"
+                    className={`watchlist-btn ${isSaved ? "saved" : ""}`}
+                    title={isSaved ? "Remove from My List" : "Add to My List"}
+                    aria-label={
+                      isSaved ? "Remove from My List" : "Add to My List"
+                    }
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleWatchlist(item);
+                    }}
+                  >
+                    {isSaved ? "✓" : "+"}
+                  </button>
+                )}
+                {item.name && (
+                  <div className="movie-card-caption">
+                    <span>{item.name}</span>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      )}
     </div>
-    </div>
-  )
+  );
 }
 
-export default MovieCard
+export default MovieCard;

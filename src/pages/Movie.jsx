@@ -1,93 +1,202 @@
-
+import { useEffect, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import "./movie.css";
-
-import movieLogo from "../assets/antony2.png";
 import plusIcon from "../assets/plus.svg";
 import likeIcon from "../assets/thumbs-up.svg";
-import movie1 from "../assets/mohini.jpg";
-import movie2 from "../assets/old guard.jpg";
-import movie3 from "../assets/porotta.jpg";
-import movie4 from "../assets/Churuli.jpeg";
-import movie5 from "../assets/love.jpg"
-import movie6 from "../assets/jailer.avif"
-import movie7 from "../assets/legacy.jpg"
+import LogoutButton from "../components/LogoutButton";
 import MovieCard from "../components/MovieCard";
-function Movies() {
+import { fetchMongoCatalog } from "../services/moviesApi";
+import {
+  getMediaId,
+  loadWatchlist,
+  saveWatchlist,
+  toggleWatchlistItem,
+} from "../utils/watchlist";
+
+function Movie() {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const selectedMovie = location.state?.movie || null;
+  const passedCatalog = location.state?.catalog;
+
+  const [catalog, setCatalog] = useState(() =>
+    Array.isArray(passedCatalog) ? passedCatalog : []
+  );
+  const [isLoading, setIsLoading] = useState(
+    !selectedMovie && !Array.isArray(passedCatalog)
+  );
+  const [myList, setMyList] = useState(loadWatchlist);
+
+  useEffect(() => {
+    if (Array.isArray(passedCatalog) && passedCatalog.length > 0) {
+      return;
+    }
+
+    let isCancelled = false;
+
+    fetchMongoCatalog()
+      .then((items) => {
+        if (!isCancelled) {
+          setCatalog(items);
+        }
+      })
+      .catch(() => {
+        if (!isCancelled) {
+          setCatalog([]);
+        }
+      })
+      .finally(() => {
+        if (!isCancelled) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isCancelled = true;
+    };
+  }, [passedCatalog]);
+
+  useEffect(() => {
+    saveWatchlist(myList);
+  }, [myList]);
+
+  const currentTitle = selectedMovie || catalog[0] || null;
+  const currentId = getMediaId(currentTitle);
+  const isSaved = currentTitle
+    ? myList.some((m) => getMediaId(m) === currentId)
+    : false;
+
+  const handleToggleWatchlist = (item) => {
+    setMyList((prev) => toggleWatchlistItem(prev, item));
+  };
+
+  if (isLoading && !currentTitle) {
+    return (
+      <div className="movie-card">
+        <LogoutButton floating />
+        <div className="movie-content">
+          <p className="movie-description">Loading movie details from MongoDB...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!currentTitle) {
+    return (
+      <div className="movie-card">
+        <LogoutButton floating />
+        <div className="movie-content">
+          <h1>No movie selected</h1>
+          <button
+            type="button"
+            className="play-btn"
+            onClick={() => navigate("/home")}
+          >
+            ◀ Back to Home
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="movie-card">
+      <LogoutButton floating />
       <div
-          className="movie-background">
-
-      </div>
+        className="movie-background"
+        style={
+          currentTitle.cover
+            ? {
+                backgroundImage: `linear-gradient(to bottom, transparent, rgba(24, 24, 24, 0.4), #181818), url(${currentTitle.cover})`,
+              }
+            : undefined
+        }
+      ></div>
 
       <div className="movie-content">
-
-        <img src={movieLogo}alt="Movie Logo"className="movie-logo"/>
+        {currentTitle.titleImg ? (
+          <img
+            src={currentTitle.titleImg}
+            alt={currentTitle.name || "Movie Logo"}
+            className="movie-logo"
+          />
+        ) : (
+          <h1 className="movie-logo" style={{ fontSize: "52px", color: "#fff" }}>
+            {currentTitle.name}
+          </h1>
+        )}
 
         <div className="movie-buttons">
-          <button className="play-btn">
-             ▶ Play
+          <button
+            type="button"
+            className="play-btn"
+            onClick={() => navigate("/home")}
+          >
+            ◀ Back to Home
           </button>
 
-          <button className="icon-btn">   
-          <img src={plusIcon} alt="plus" /></button>
+          <button
+            type="button"
+            className="icon-btn"
+            title={isSaved ? "Remove from My List" : "Add to My List"}
+            onClick={() => handleToggleWatchlist(currentTitle)}
+          >
+            {isSaved ? "✓" : <img src={plusIcon} alt="plus" />}
+          </button>
 
-          <button className="icon-btn">
-          <img src={likeIcon} alt="Like" /></button>
-
+          <button type="button" className="icon-btn" title="Like">
+            <img src={likeIcon} alt="Like" />
+          </button>
         </div>
 
         <div className="movie-details">
           <div className="movie-left">
-
             <p className="movie-year">
-              2026/  2h 36m/ HD
+              {currentTitle.rating || "N/A"}{" "}
+              {currentTitle.releaseDate ? `• ${currentTitle.releaseDate}` : ""}
             </p>
 
             <p className="movie-rating">
               U/A 13+ violence, mature themes, tobacco use
             </p>
 
-            <h3>
-              Watch in Tamil, Telugu, Hindi, Malayalam, Kannada
-            </h3>
+            <h3>Watch in Tamil, Telugu, Hindi, Malayalam, Kannada</h3>
 
-            <p className="movie-description">
-              In 1986 Madras, a timid boy accidentally traps
-              a feared gangster in a school restroom, where
-              an unlikely friendship brings out new sides
-              of them both.
-            </p>
-
+            <p className="movie-description">{currentTitle.desc}</p>
           </div>
 
           <div className="movie-right">
+            <div>
+              <h2>Cast:</h2>
+              <p>{currentTitle.cast || "Cast unavailable"}</p>
+            </div>
 
-            <p>
-              <h2>Cast:</h2> antony varghese pepe,
-              raj b shetty, usha, more
-            </p>
+            <div>
+              <h2>Genres:</h2>
+              <p>{currentTitle.genre || "Drama, Action"}</p>
+            </div>
 
-            <p>
-              <h2>Genres:</h2> Drama Movies,
-              Comedy Movies, Tamil-Language Movies
-            </p>
-
-            <p>
-              <h2>This Movie Is:</h2> Heartfelt
-            </p>
-
+            <div>
+              <h2>Category:</h2>
+              <p>{currentTitle.type === "tv" ? "TV Series" : "Movie"}</p>
+            </div>
           </div>
-          
-
         </div>
-
-        
-      
       </div>
-      <MovieCard Mtitle="Top five movies"/>
+
+      {catalog.length > 0 && (
+        <MovieCard
+          Mtitle="Top five movies"
+          movies={catalog.slice(0, 5)}
+          myList={myList}
+          onToggleWatchlist={handleToggleWatchlist}
+          onSelectMovie={(item) =>
+            navigate("/movie", { state: { movie: item, catalog } })
+          }
+        />
+      )}
     </div>
   );
 }
 
-export default Movies;
+export default Movie;
